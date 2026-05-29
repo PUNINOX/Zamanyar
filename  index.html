@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="زمان‌یار">
+  <meta name="theme-color" content="#080810">
+  <title>زمان‌یار ⏰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      background: #080810;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      direction: rtl;
+      color: #fff;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    :root {
+      --accent-orange: #e8622a;
+      --accent-green: #2ae87a;
+      --accent-purple: #a855f7;
+      --card-bg: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.08);
+    }
+
+    #app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 16px);
+      overflow-y: auto;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px 20px 28px;
+      margin-top: 12px;
+    }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 22px; }
+    .header .label { font-size: 10px; letter-spacing: 4px; color: rgba(255,255,255,0.3); text-transform: uppercase; margin-bottom: 4px; }
+    .header h1 { font-size: 24px; font-weight: 800; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 26px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 8px 14px;
+      color: rgba(255,255,255,0.4);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .tab-btn.active-orange { background: var(--accent-orange); border-color: var(--accent-orange); color: #fff; }
+    .tab-btn.active-purple { background: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
+
+    /* Panel */
+    .panel { display: none; flex-direction: column; align-items: center; gap: 22px; }
+    .panel.active { display: flex; }
+
+    /* Circle Timer */
+    .timer-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+    .timer-svg { transform: rotate(-90deg); }
+    .timer-track { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 8; }
+    .timer-progress { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease; }
+    .timer-center { position: absolute; text-align: center; }
+    .timer-display { font-size: 50px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -2px; }
+    .timer-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; opacity: 0.7; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 14px; align-items: center; }
+    .btn-circle {
+      width: 64px; height: 64px; border-radius: 50%; border: none;
+      font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .btn-circle:active { transform: scale(0.93); }
+    .btn-primary { background: var(--accent-orange); color: #fff; box-shadow: 0 0 24px rgba(232,98,42,0.5); }
+    .btn-primary.green { background: var(--accent-green); box-shadow: 0 0 24px rgba(42,232,122,0.5); }
+    .btn-primary.purple { background: var(--accent-purple); box-shadow: 0 0 24px rgba(168,85,247,0.5); }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.1); }
+
+    /* Phase Toggle */
+    .phase-toggle { display: flex; gap: 10px; }
+
+    /* Sessions badge */
+    .sessions-badge {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px 32px;
+      text-align: center;
+    }
+    .sessions-badge .num { font-size: 28px; font-weight: 800; color: var(--accent-orange); }
+    .sessions-badge .lbl { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 2px; margin-top: 2px; }
+
+    /* Countdown inputs */
+    .time-inputs { display: flex; align-items: center; gap: 10px; }
+    .time-input-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .time-input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      color: #f5e6d3;
+      font-size: 28px; font-weight: 700;
+      width: 72px; text-align: center;
+      padding: 10px 0;
+      font-family: inherit;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .time-input:focus { border-color: var(--accent-orange); }
+    .time-input-lbl { font-size: 10px; color: rgba(255,255,255,0.3); letter-spacing: 2px; }
+    .time-sep { font-size: 28px; font-weight: 800; color: rgba(255,255,255,0.2); margin-bottom: 22px; }
+
+    /* Done state */
+    .done-text { font-size: 38px; font-weight: 800; color: #ff5555; animation: pulse 0.8s infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+    /* Reminders */
+    .reminder-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .reminder-item {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(168,85,247,0.08);
+      border: 1px solid rgba(168,85,247,0.2);
+      border-radius: 14px; padding: 14px 14px;
+      transition: all 0.3s;
+    }
+    .reminder-item.done-item {
+      background: rgba(255,255,255,0.02);
+      border-color: rgba(255,255,255,0.06);
+    }
+    .check-btn {
+      width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+      background: transparent; border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff; transition: all 0.2s;
+    }
+    .check-btn.checked { background: var(--accent-purple); border-color: var(--accent-purple); }
+    .reminder-content { flex: 1; min-width: 0; }
+    .reminder-text { font-size: 15px; font-weight: 600; color: #f0e6ff; transition: all 0.3s; }
+    .reminder-text.done-text-item { text-decoration: line-through; color: rgba(255,255,255,0.3); }
+    .reminder-time { font-size: 12px; color: var(--accent-purple); margin-top: 3px; }
+    .del-btn { background: none; border: none; color: rgba(255,255,255,0.2); cursor: pointer; font-size: 20px; padding: 4px; }
+
+    /* Add form */
+    .add-form {
+      background: rgba(168,85,247,0.06);
+      border: 1px solid rgba(168,85,247,0.3);
+      border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px; width: 100%;
+    }
+    .add-input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px; color: #f0e6ff;
+      font-size: 15px; padding: 10px 14px;
+      font-family: inherit; outline: none;
+      direction: rtl; width: 100%;
+    }
+    .add-input:focus { border-color: var(--accent-purple); }
+    .form-btns { display: flex; gap: 10px; }
+    .form-btn {
+      flex: 1; border: none; border-radius: 10px; padding: 11px;
+      font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+      transition: transform 0.1s;
+    }
+    .form-btn:active { transform: scale(0.97); }
+    .form-btn.confirm { background: var(--accent-purple); color: #fff; }
+    .form-btn.cancel { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.4); border: 1px solid rgba(255,255,255,0.1); }
+    .add-trigger {
+      background: transparent;
+      border: 2px dashed rgba(168,85,247,0.3);
+      border-radius: 14px; padding: 14px;
+      color: var(--accent-purple); font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit; width: 100%;
+      transition: all 0.2s;
+    }
+    .add-trigger:active { background: rgba(168,85,247,0.08); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="card">
+    <div class="header">
+      <div class="label">مدیریت زمان</div>
+      <h1>زمان‌یار ⏰</h1>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active-orange" onclick="switchTab('pomodoro')">🍅 پومودورو</button>
+      <button class="tab-btn" onclick="switchTab('countdown')">⏱ تایمر</button>
+      <button class="tab-btn" onclick="switchTab('reminders')">🔔 یادآوری</button>
+    </div>
+
+    <!-- POMODORO -->
+    <div id="panel-pomodoro" class="panel active">
+      <div class="phase-toggle">
+        <button class="tab-btn active-orange" id="btn-focus" onclick="setPhase('focus')">🍅 تمرکز</button>
+        <button class="tab-btn" id="btn-rest" onclick="setPhase('rest')">☕ استراحت</button>
+      </div>
+      <div class="timer-wrap">
+        <svg class="timer-svg" width="260" height="260">
+          <circle class="timer-track" cx="130" cy="130" r="120"/>
+          <circle class="timer-progress" id="pomo-ring" cx="130" cy="130" r="120"
+            stroke="#e8622a"
+            stroke-dasharray="753.98"
+            stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-center">
+          <div class="timer-display" id="pomo-display">25:00</div>
+          <div class="timer-label" id="pomo-phase-lbl" style="color:var(--accent-orange)">تمرکز</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-circle btn-primary" id="pomo-playpause" onclick="pomodoroToggle()">▶</button>
+        <button class="btn-circle btn-secondary" onclick="pomodoroReset()">↺</button>
+      </div>
+      <div class="sessions-badge">
+        <div class="num" id="pomo-sessions">0</div>
+        <div class="lbl">جلسه امروز</div>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN -->
+    <div id="panel-countdown" class="panel">
+      <div id="countdown-input-area" class="time-inputs">
+        <div class="time-input-wrap">
+          <input class="time-input" id="cd-h" type="number" min="0" max="99" placeholder="00">
+          <div class="time-input-lbl">ساعت</div>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-input-wrap">
+          <input class="time-input" id="cd-m" type="number" min="0" max="59" placeholder="00">
+          <div class="time-input-lbl">دقیقه</div>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-input-wrap">
+          <input class="time-input" id="cd-s" type="number" min="0" max="59" placeholder="00">
+          <div class="time-input-lbl">ثانیه</div>
+        </div>
+      </div>
+
+      <div id="countdown-timer-area" class="timer-wrap" style="display:none">
+        <svg class="timer-svg" width="260" height="260">
+          <circle class="timer-track" cx="130" cy="130" r="120"/>
+          <circle class="timer-progress" id="cd-ring" cx="130" cy="130" r="120"
+            stroke="#e8622a" stroke-dasharray="753.98" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-center" id="cd-center">
+          <div class="timer-display" id="cd-display">00:00</div>
+        </div>
+      </div>
+
+      <div class="btn-row" id="cd-btns">
+        <button class="btn-circle btn-primary" id="cd-main-btn" onclick="countdownStart()">▶</button>
+      </div>
+    </div>
+
+    <!-- REMINDERS -->
+    <div id="panel-reminders" class="panel" style="width:100%">
+      <div class="reminder-list" id="reminder-list"></div>
+      <div id="add-form-wrap" style="width:100%"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Tab switching ────────────────────────────────────────────────────────────
+const tabMap = { pomodoro: 0, countdown: 1, reminders: 2 };
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.remove('active-orange', 'active-purple');
+    if (i === tabMap[id]) b.classList.add(id === 'reminders' ? 'active-purple' : 'active-orange');
+  });
+}
+
+// ─── POMODORO ─────────────────────────────────────────────────────────────────
+const POMO_WORK = 25 * 60, POMO_REST = 5 * 60;
+let pomoPhase = 'focus', pomoSecs = POMO_WORK, pomoRunning = false;
+let pomoInterval = null, pomoTotal = POMO_WORK, pomoSessions = 0;
+const CIRC = 2 * Math.PI * 120;
+
+function updatePomoUI() {
+  const ring = document.getElementById('pomo-ring');
+  const disp = document.getElementById('pomo-display');
+  const lbl = document.getElementById('pomo-phase-lbl');
+  const btn = document.getElementById('pomo-playpause');
+  const progress = pomoSecs / pomoTotal;
+  ring.style.strokeDashoffset = CIRC * (1 - progress);
+  ring.style.stroke = pomoPhase === 'focus' ? '#e8622a' : '#2ae87a';
+  disp.textContent = fmt(pomoSecs);
+  disp.style.color = pomoPhase === 'focus' ? '#f5e6d3' : '#d3f5e6';
+  lbl.textContent = pomoPhase === 'focus' ? 'تمرکز' : 'استراحت';
+  lbl.style.color = pomoPhase === 'focus' ? 'var(--accent-orange)' : 'var(--accent-green)';
+  btn.textContent = pomoRunning ? '⏸' : '▶';
+  btn.className = 'btn-circle btn-primary' + (pomoPhase === 'rest' ? ' green' : '');
+  document.getElementById('pomo-sessions').textContent = pomoSessions;
+  document.getElementById('btn-focus').className = 'tab-btn' + (pomoPhase === 'focus' ? ' active-orange' : '');
+  document.getElementById('btn-rest').className = 'tab-btn' + (pomoPhase === 'rest' ? ' active-green' : '');
+}
+
+function pomodoroToggle() {
+  if (pomoRunning) { clearInterval(pomoInterval); pomoRunning = false; }
+  else {
+    pomoRunning = true;
+    pomoInterval = setInterval(() => {
+      pomoSecs--;
+      if (pomoSecs <= 0) {
+        clearInterval(pomoInterval); pomoRunning = false;
+        if (pomoPhase === 'focus') { pomoSessions++; pomoPhase = 'rest'; pomoSecs = POMO_REST; pomoTotal = POMO_REST; }
+        else { pomoPhase = 'focus'; pomoSecs = POMO_WORK; pomoTotal = POMO_WORK; }
+      }
+      updatePomoUI();
+    }, 1000);
+  }
+  updatePomoUI();
+}
+
+function pomodoroReset() {
+  clearInterval(pomoInterval); pomoRunning = false;
+  pomoSecs = pomoPhase === 'focus' ? POMO_WORK : POMO_REST;
+  pomoTotal = pomoSecs;
+  updatePomoUI();
+}
+
+function setPhase(p) {
+  clearInterval(pomoInterval); pomoRunning = false;
+  pomoPhase = p; pomoSecs = p === 'focus' ? POMO_WORK : POMO_REST; pomoTotal = pomoSecs;
+  updatePomoUI();
+}
+updatePomoUI();
+
+// ─── COUNTDOWN ───────────────────────────────────────────────────────────────
+let cdSecs = 0, cdTotal = 0, cdRunning = false, cdDone = false;
+let cdInterval = null;
+
+function fmt(s) {
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function updateCdUI() {
+  const ring = document.getElementById('cd-ring');
+  const disp = document.getElementById('cd-display');
+  const btns = document.getElementById('cd-btns');
+  const progress = cdTotal > 0 ? cdSecs / cdTotal : 0;
+  ring.style.strokeDashoffset = CIRC * (1 - progress);
+  ring.style.stroke = cdDone ? '#ff5555' : '#e8622a';
+  if (cdDone) {
+    disp.className = 'done-text';
+    disp.textContent = '⏰ تمام!';
+  } else {
+    disp.className = 'timer-display';
+    disp.textContent = fmt(cdSecs);
+  }
+  // Buttons
+  btns.innerHTML = '';
+  if (cdSecs === 0 && !cdRunning && !cdDone) {
+    btns.innerHTML = '<button class="btn-circle btn-primary" onclick="countdownStart()">▶</button>';
+  } else if (cdRunning) {
+    btns.innerHTML = '<button class="btn-circle btn-primary" onclick="countdownPause()">⏸</button><button class="btn-circle btn-secondary" onclick="countdownReset()">↺</button>';
+  } else if (!cdDone) {
+    btns.innerHTML = '<button class="btn-circle btn-primary" onclick="countdownResume()">▶</button><button class="btn-circle btn-secondary" onclick="countdownReset()">↺</button>';
+  } else {
+    btns.innerHTML = '<button class="btn-circle btn-secondary" onclick="countdownReset()">↺</button>';
+  }
+}
+
+function countdownStart() {
+  const h = parseInt(document.getElementById('cd-h').value) || 0;
+  const m = parseInt(document.getElementById('cd-m').value) || 0;
+  const s = parseInt(document.getElementById('cd-s').value) || 0;
+  const total = h * 3600 + m * 60 + s;
+  if (total <= 0) return;
+  cdTotal = total; cdSecs = total; cdRunning = true; cdDone = false;
+  document.getElementById('countdown-input-area').style.display = 'none';
+  document.getElementById('countdown-timer-area').style.display = 'flex';
+  cdInterval = setInterval(() => {
+    cdSecs--;
+    if (cdSecs <= 0) { clearInterval(cdInterval); cdRunning = false; cdDone = true; }
+    updateCdUI();
+  }, 1000);
+  updateCdUI();
+}
+
+function countdownPause() { clearInterval(cdInterval); cdRunning = false; updateCdUI(); }
+function countdownResume() {
+  cdRunning = true;
+  cdInterval = setInterval(() => {
+    cdSecs--;
+    if (cdSecs <= 0) { clearInterval(cdInterval); cdRunning = false; cdDone = true; }
+    updateCdUI();
+  }, 1000);
+  updateCdUI();
+}
+
+function countdownReset() {
+  clearInterval(cdInterval); cdRunning = false; cdDone = false; cdSecs = 0; cdTotal = 0;
+  document.getElementById('countdown-input-area').style.display = 'flex';
+  document.getElementById('countdown-timer-area').style.display = 'none';
+  document.getElementById('cd-h').value = '';
+  document.getElementById('cd-m').value = '';
+  document.getElementById('cd-s').value = '';
+  updateCdUI();
+}
+updateCdUI();
+
+// ─── REMINDERS ───────────────────────────────────────────────────────────────
+let reminders = [
+  { id: 1, text: 'آب بخور 💧', time: '09:00', done: false },
+  { id: 2, text: 'ورزش صبحگاهی 🏃', time: '07:30', done: false },
+  { id: 3, text: 'مطالعه 📚', time: '21:00', done: false },
+];
+let showingForm = false;
+
+function renderReminders() {
+  const list = document.getElementById('reminder-list');
+  list.innerHTML = reminders.map(r => `
+    <div class="reminder-item${r.done ? ' done-item' : ''}" id="rem-${r.id}">
+      <button class="check-btn${r.done ? ' checked' : ''}" onclick="toggleReminder(${r.id})">${r.done ? '✓' : ''}</button>
+      <div class="reminder-content">
+        <div class="reminder-text${r.done ? ' done-text-item' : ''}">${r.text}</div>
+        ${r.time ? `<div class="reminder-time">🕐 ${r.time}</div>` : ''}
+      </div>
+      <button class="del-btn" onclick="deleteReminder(${r.id})">×</button>
+    </div>
+  `).join('');
+
+  const formWrap = document.getElementById('add-form-wrap');
+  if (showingForm) {
+    formWrap.innerHTML = `
+      <div class="add-form">
+        <input class="add-input" id="new-text" placeholder="یادآوری جدید..." type="text">
+        <input class="add-input" id="new-time" type="time">
+        <div class="form-btns">
+          <button class="form-btn confirm" onclick="addReminder()">افزودن</button>
+          <button class="form-btn cancel" onclick="hideForm()">انصراف</button>
+        </div>
+      </div>`;
+  } else {
+    formWrap.innerHTML = `<button class="add-trigger" onclick="showForm()">+ یادآوری جدید</button>`;
+  }
+}
+
+function toggleReminder(id) {
+  reminders = reminders.map(r => r.id === id ? { ...r, done: !r.done } : r);
+  renderReminders();
+}
+function deleteReminder(id) {
+  reminders = reminders.filter(r => r.id !== id);
+  renderReminders();
+}
+function showForm() { showingForm = true; renderReminders(); setTimeout(() => document.getElementById('new-text')?.focus(), 50); }
+function hideForm() { showingForm = false; renderReminders(); }
+function addReminder() {
+  const text = document.getElementById('new-text')?.value.trim();
+  const time = document.getElementById('new-time')?.value;
+  if (!text) return;
+  reminders.push({ id: Date.now(), text, time, done: false });
+  showingForm = false;
+  renderReminders();
+}
+renderReminders();
+</script>
+</body>
+</html>
